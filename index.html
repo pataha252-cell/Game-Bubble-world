@@ -1,0 +1,23 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Game Bubble World</title>
+<style>body{margin:0;font-family:Arial;background:linear-gradient(#87ceeb,#e0f7ff);overflow:hidden;touch-action:none}#hud{display:flex;justify-content:space-between;padding:10px;font-weight:bold}#game{position:relative;height:calc(100vh - 110px)} .b{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;box-shadow:inset -8px -8px 16px #0003,inset 8px 8px 16px #fff9}#banner{height:50px;text-align:center}#over{display:none;position:fixed;inset:0;background:#000a;color:#fff;text-align:center;padding-top:20vh}button{font-size:20px;padding:12px 22px;border-radius:12px;border:0;margin:6px}</style></head>
+<body><div id="hud"><span>Skor: <b id="score">0</b></span><span>Level: <b id="level">1</b></span><span>❤️ <b id="lives">3</b></span></div>
+<div id="game"></div><div id="banner"></div>
+<div id="over"><h1>Game Over</h1><p id="final"></p><div id="list" style="text-align:left;display:inline-block"></div><br><button onclick="reward()">🎬 Nonton Iklan +1 Nyawa</button><br><button onclick="location.reload()">Main Lagi</button></div>
+<script>
+const ADMOB={banner:'ca-app-pub-5547895866521670/5732115773',interstitial:'ca-app-pub-5547895866521670/6502417759',rewarded:'ca-app-pub-5547895866521670/9970055326'};
+let score=0,lives=3,lastTap=Date.now(),playing=true;
+const fictive=[['Rizky Pratama',48500],['Siti Nurhaliza',43200],['Budi Santoso',38900],['Dewi Lestari',34100],['Andi Wijaya',29800],['Putri Ayu',25400],['Fajar Ramadhan',21300],['Rina Amelia',17600],['Dimas Aditya',13200],['Maya Sari',9800]];
+const game=document.getElementById('game');
+function level(){return Math.floor(score/5000)+1}
+function upd(){scoreEl.textContent=score;levelEl.textContent=level();livesEl.textContent=lives}
+const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),livesEl=document.getElementById('lives');
+async function ads(){try{const A=window.Capacitor?.Plugins?.AdMob;if(!A)return;await A.initialize();await A.showBanner({adId:ADMOB.banner,position:'BOTTOM_CENTER',margin:0});}catch(e){}}
+async function interstitial(){try{const A=window.Capacitor?.Plugins?.AdMob;if(!A)return;await A.prepareInterstitial({adId:ADMOB.interstitial});await A.showInterstitial();}catch(e){}}
+async function reward(){try{const A=window.Capacitor?.Plugins?.AdMob;if(A){await A.prepareRewardVideoAd({adId:ADMOB.rewarded});await A.showRewardVideoAd();}lives=1;playing=true;document.getElementById('over').style.display='none';lastTap=Date.now();upd();}catch(e){alert('Iklan belum siap, coba lagi pas ada internet')}}
+function lose(){lives--;upd();if(lives<=0)gameOver()}
+function gameOver(){playing=false;let best=+localStorage.best||0;if(score>best)localStorage.best=score;let rows=[...fictive,['Kamu',score]].sort((a,b)=>b[1]-a[1]);document.getElementById('final').textContent='Skor: '+score+' | Highscore: '+localStorage.best;document.getElementById('list').innerHTML=rows.map((r,i)=>(i+1)+'. '+r[0]+' - '+r[1]).join('<br>');document.getElementById('over').style.display='block';interstitial()}
+function spawn(){if(!playing)return;let bomb=Math.random()<0.12,gold=!bomb&&Math.random()<0.08;let d=document.createElement('div');d.className='b';let s=55+Math.random()*35;d.style.width=d.style.height=s+'px';d.style.left=Math.random()*(innerWidth-s)+'px';d.style.top=game.clientHeight+'px';d.style.background=bomb?'#222':gold?'gold':`hsl(${Math.random()*360},85%,65%)`;d.textContent=bomb?'💣':gold?'⭐':'';game.appendChild(d);let y=game.clientHeight,speed=1.2+level()*0.45+Math.random();let t=setInterval(()=>{if(!playing){clearInterval(t);d.remove();return}y-=speed;d.style.top=y+'px';if(y<-s){clearInterval(t);d.remove()}},16);
+d.onpointerdown=e=>{e.preventDefault();lastTap=Date.now();clearInterval(t);d.remove();if(bomb)lose();else{score+=gold?500:100;upd()}};setTimeout(spawn,Math.max(350,950-level()*70))}
+setInterval(()=>{if(playing&&Date.now()-lastTap>20000){lastTap=Date.now();lose()}},1000);
+upd();ads();spawn();
+</script></body></html>
